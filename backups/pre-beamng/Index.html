@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>REXONA 3D — Ultra-Realistic Open World Driving Simulator</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- PROGRESSIVE LOADING SCREEN -->
+  <div id="loading">
+    <div class="load-box">
+      <div class="brand-title">REXONA <span>3D</span></div>
+      <div class="brand-sub">ULTRA REALISTIC OPEN WORLD</div>
+      <div class="progress-track"><div id="loadBar"></div></div>
+      <div class="load-meta">
+        <span id="loadLabel">Starting WebGL engine…</span>
+        <span id="loadPct">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN MENU OVER LIVE 3D CITY -->
+  <div id="mainMenu" class="hidden">
+    <div class="menu-hero">
+      <div class="menu-badge">OPEN WORLD • BURJ KHALIFA • 8 CARS</div>
+      <h1 class="menu-title">REXONA<br><span>3D</span></h1>
+      <p class="menu-desc">
+        Explore a living open-world metropolis featuring the Burj Khalifa, suspension bridges,
+        luxury villas, AI traffic, dynamic weather, and 8 detailed vehicles with real interiors.
+      </p>
+      <div class="menu-buttons">
+        <button id="btnPlay" class="btn-primary">▶ PLAY</button>
+        <button id="btnMenuGarage" class="btn-secondary">🏎 GARAGE</button>
+        <button id="btnMenuSettings" class="btn-secondary">⚙ SETTINGS</button>
+      </div>
+    </div>
+    <div class="menu-footer">
+      <span>MACBOOK PRO &amp; ANDROID OPTIMIZED</span>
+      <span>THREE.JS WEBGL • PBR GRAPHICS</span>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left-bar">
+        <div class="hud-pill hud-logo-mini">REXONA <span>3D</span></div>
+        <div class="hud-pill" id="weatherLabel">☀️ Sunny Day</div>
+        <div class="hud-pill" id="clockLabel">13:30</div>
+        <div class="hud-pill hidden" id="fpsBadge">60 FPS</div>
+      </div>
+      <div class="hud-right-bar">
+        <button class="hud-btn" id="btnHudCam" title="Switch Camera (C)">🎥 <span id="camBadge">Chase</span></button>
+        <button class="hud-btn" id="btnHudWeather" title="Cycle Weather">🌦 Weather</button>
+        <button class="hud-btn" id="lightBadge" title="Toggle Headlights (L)" onclick="window.dispatchEvent(new KeyboardEvent('keydown',{key:'l'}))">💡</button>
+        <button class="hud-btn" id="btnHudExit" title="Enter/Exit Car (F)">🚪 F</button>
+        <button class="hud-btn" id="btnHudRepair" title="Repair Car (R)">🔧 R</button>
+        <button class="hud-btn" id="btnHudMap" title="World Map (M)">🗺 Map</button>
+        <button class="hud-btn" id="btnHudGarage" title="Garage (G)">🏎 Garage</button>
+        <button class="hud-btn" id="btnHudSettings" title="Settings">⚙</button>
+      </div>
+    </div>
+
+    <!-- LIVE MINIMAP -->
+    <div id="minimapWrap" title="Click to open World Map">
+      <canvas id="minimapCanvas" width="220" height="220"></canvas>
+      <div class="minimap-label">MAP [M]</div>
+    </div>
+
+    <!-- CONTROLS HINT -->
+    <div class="key-hints">
+      <span><b>WASD</b> Drive</span>
+      <span><b>SPACE</b> Drift</span>
+      <span><b>C</b> Camera</span>
+      <span><b>F</b> Exit/Enter</span>
+      <span><b>L</b> Lights</span>
+      <span><b>H</b> Horn</span>
+      <span><b>M</b> Map</span>
+    </div>
+
+    <!-- PREMIUM SVG SPEEDOMETER -->
+    <div id="speedoWrap">
+      <svg class="speedo-svg" viewBox="0 0 180 120">
+        <path d="M 22 104 A 72 72 0 1 1 158 104" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="11" stroke-linecap="round"/>
+        <path id="rpmArc" d="M 22 104 A 72 72 0 1 1 158 104" fill="none" stroke="#38bdf8" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="220"/>
+      </svg>
+      <div class="speedo-center">
+        <div id="speedVal">0</div>
+        <div class="speed-unit">KM/H</div>
+      </div>
+      <div class="speedo-meta">
+        <span id="gearVal">N</span>
+        <span id="carHudName">Lamborghini Veneno</span>
+      </div>
+      <div class="health-row">
+        <span>HP</span>
+        <div class="health-track"><div id="healthBar"></div></div>
+        <span id="healthVal">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTEXT PROMPT & TOAST -->
+  <div id="contextPrompt" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+
+  <!-- CAR SELECTION GARAGE -->
+  <div id="garagePanel" class="hidden">
+    <div class="garage-left">
+      <div class="panel-heading">REXONA GARAGE (8 CARS)</div>
+      <div id="carList" class="car-list"></div>
+      <button id="btnGarageBack" class="btn-secondary" style="margin-top:auto">← BACK</button>
+    </div>
+
+    <div class="garage-right">
+      <div id="gCarCat">HYPERCAR</div>
+      <h2 id="gCarName">Lamborghini Veneno</h2>
+      <p id="gCarDesc"></p>
+      <div style="font-size:12px;color:#cbd5e1;display:flex;justify-content:space-between">
+        <span id="gCarEngine"></span>
+        <span id="gCarHP" style="color:#38bdf8;font-weight:700"></span>
+      </div>
+
+      <div class="spec-row"><span>TOP SPEED</span><div class="spec-track"><div id="gStatSpeed" class="spec-fill"></div></div></div>
+      <div class="spec-row"><span>ACCELERATION</span><div class="spec-track"><div id="gStatAccel" class="spec-fill"></div></div></div>
+      <div class="spec-row"><span>HANDLING</span><div class="spec-track"><div id="gStatHandle" class="spec-fill"></div></div></div>
+
+      <div class="setting-label" style="margin-top:4px">PAINT COLOR</div>
+      <div id="gSwatches" class="swatches"></div>
+
+      <input type="file" id="glbInput" accept=".glb,.gltf" hidden>
+      <button id="btnLoadGlb" class="btn-secondary" style="font-size:11px;padding:10px 14px">📦 LOAD CUSTOM .GLB MODEL</button>
+      <button id="btnDriveSelected" class="btn-primary" style="margin-top:auto">▶ DRIVE NOW</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS & GRAPHICS MODAL -->
+  <div id="settingsPanel" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>⚙ SETTINGS &amp; GRAPHICS</h2>
+        <button id="btnCloseSettings" class="icon-close">✕</button>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">Graphics Quality (Intel MacBook / Android)</span>
+        <div class="chip-row">
+          <button class="chip" data-gfx="low">Low</button>
+          <button class="chip" data-gfx="medium">Medium</button>
+          <button class="chip active" data-gfx="high">High</button>
+          <button class="chip" data-gfx="ultra">Ultra</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">Weather Preset</span>
+        <div class="chip-row">
+          <button class="chip active" data-weather="sunny">☀ Sunny</button>
+          <button class="chip" data-weather="night">🌙 Night</button>
+          <button class="chip" data-weather="rain">🌧 Rain</button>
+          <button class="chip" data-weather="fog">🌫 Fog</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">Time of Day</span>
+        <input id="timeSlider" type="range" min="0" max="24" step="0.1" value="13.5">
+      </div>
+
+      <div class="toggle-grid">
+        <label><input id="toggleCycle" type="checkbox"> Day/Night Cycle</label>
+        <label><input id="toggleTraffic" type="checkbox" checked> AI Traffic</label>
+        <label><input id="togglePeds" type="checkbox" checked> Pedestrians</label>
+        <label><input id="toggleFps" type="checkbox"> Show FPS</label>
+        <label><input id="toggleMute" type="checkbox"> Mute Audio</label>
+        <label style="justify-content:space-between">
+          <span>Mobile UI</span>
+          <select id="mobileSelect">
+            <option value="auto">Auto</option>
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">Audio Volume</span>
+        <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.5">
+      </div>
+
+      <button id="btnResetPos" class="btn-secondary">↺ RESET CAR TO DEALERSHIP</button>
+    </div>
+  </div>
+
+  <!-- FULL WORLD MAP & TELEPORT MODAL -->
+  <div id="mapModal" class="modal-overlay hidden">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2>🗺 REXONA CITY MAP</h2>
+        <button id="btnCloseMap" class="icon-close">✕</button>
+      </div>
+      <div class="map-body">
+        <canvas id="worldMapCanvas" width="540" height="540"></canvas>
+        <div>
+          <div class="setting-label" style="margin-bottom:10px">FAST TELEPORT</div>
+          <div id="landmarkList" class="landmark-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANDROID / MOBILE DRIVING CONTROLS -->
+  <div id="mobileControls" class="hidden">
+    <div class="touch-steer">
+      <button class="touch-btn" id="touchLeft">◀</button>
+      <button class="touch-btn" id="touchRight">▶</button>
+    </div>
+    <div class="touch-pedals">
+      <button class="touch-btn drift" id="touchDrift">DRIFT</button>
+      <button class="touch-btn brake" id="touchBrake">BRAKE</button>
+      <button class="touch-btn gas" id="touchGas">GAS</button>
+    </div>
+  </div>
+
+  <script>
+    // Friendly fallback if opened directly via file:// or missing CDN
+    window.addEventListener('error', (e) => {
+      if (document.getElementById('loading') && !document.getElementById('loading').classList.contains('done')) {
+        console.error('[REXONA 3D]', e.message);
+      }
+    });
+  </script>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
